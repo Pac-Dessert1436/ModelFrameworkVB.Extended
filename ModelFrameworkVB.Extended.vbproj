@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>ModelFrameworkVB.Extended</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionStrict>On</OptionStrict>
+    <OptionInfer>On</OptionInfer>
+    
+    <!-- NuGet Package Properties -->
+    <PackageId>ModelFrameworkVB.Extended</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>Pac-Dessert1436</Authors>
+    <Company></Company>
+    <Description>An extended model framework for VB.NET applications with enterprise-level features including message events, IoC container, and transaction models.</Description>
+    <PackageTags>vb.net;framework;model;enterprise;message;events;ioc;transaction</PackageTags>
+    <PackageLicenseExpression>BSD-3-Clause</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Pac-Dessert1436/ModelFrameworkVB.Extended</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Pac-Dessert1436/ModelFrameworkVB.Extended</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+
+    <!-- Documentation & Nullable Support -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="True" PackagePath="" />
+  </ItemGroup>
+
+</Project>
