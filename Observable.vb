@@ -50,20 +50,29 @@ Public Class Observable(Of T As Class)
     ''' <param name="callback">The callback to execute when the property changes.</param>
     ''' <returns>An action that can be called to stop watching the property.</returns>
     Public Function Watch(path As String, callback As Watcher) As Action
+        ArgumentNullException.ThrowIfNull(path)
+        ArgumentNullException.ThrowIfNull(callback)
+
         Dim watchers As List(Of Watcher) = Nothing
+        SyncLock _propertyWatchers
+            If Not _propertyWatchers.TryGetValue(path, watchers) Then
+                watchers = New List(Of Watcher)
+                _propertyWatchers(path) = watchers
+            End If
+            watchers.Add(callback)
+        End SyncLock
 
-        If Not _propertyWatchers.TryGetValue(path, watchers) Then
-            watchers = New List(Of Watcher)
-            _propertyWatchers(path) = watchers
-        End If
-
-        watchers.Add(callback)
         Return Sub() Unwatch(path, callback)
     End Function
 
     Private Sub Unwatch(path As String, callback As Watcher)
-        Dim watchers As List(Of Watcher) = Nothing
-        If _propertyWatchers.TryGetValue(path, watchers) Then watchers.Remove(callback)
+        SyncLock _propertyWatchers
+            Dim watchers As List(Of Watcher) = Nothing
+            If _propertyWatchers.TryGetValue(path, watchers) Then
+                watchers.Remove(callback)
+                If watchers.Count = 0 Then _propertyWatchers.TryRemove(path, Nothing)
+            End If
+        End SyncLock
     End Sub
 
     ''' <summary>
@@ -77,7 +86,7 @@ Public Class Observable(Of T As Class)
         Dim propertyInfo = _original.GetType().GetProperty(propertyName)
         If propertyInfo IsNot Nothing Then
             oldValue = propertyInfo.GetValue(_original)
-            If Not oldValue.Equals(newValue) Then
+            If Not Object.Equals(oldValue, newValue) Then
                 propertyInfo.SetValue(_original, newValue)
                 OnPropertyChanged(propertyName)
                 TriggerWatchers(propertyName, oldValue, newValue)
@@ -104,11 +113,16 @@ Public Class Observable(Of T As Class)
     Private Sub TriggerWatchers(propertyName As String, oldValue As Object, newValue As Object)
         Dim watchers As List(Of Watcher) = Nothing
 
-        If _propertyWatchers.TryGetValue(propertyName, watchers) Then
-            For Each watcher In watchers
-                watcher.Invoke(propertyName, oldValue, newValue)
-            Next
-        End If
+        Dim watchersCopy As New List(Of Watcher)
+        SyncLock _propertyWatchers
+            If _propertyWatchers.TryGetValue(propertyName, watchers) Then
+                watchersCopy.AddRange(watchers)
+            End If
+        End SyncLock
+
+        For Each watcher In watchersCopy
+            watcher.Invoke(propertyName, oldValue, newValue)
+        Next
     End Sub
 
     ''' <summary>

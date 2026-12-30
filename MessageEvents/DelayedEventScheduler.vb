@@ -38,16 +38,36 @@ Public NotInheritable Class DelayedEventScheduler
     ''' <param name="id">The unique identifier for the event.</param>
     ''' <param name="callback">The action to be invoked when the event is raised.</param>
     ''' <param name="delayMillisec">The delay in milliseconds before the event is raised.</param>
-    Public Sub ScheduleDelayedEvent(id As String, callback As Action, delayMillisec As Integer)
-        Dim value As Timer = Nothing
-        If _delayedEvents.TryGetValue(id, value) Then
-            value.Change(delayMillisec, Timeout.Infinite)
-        Else
-            _delayedEvents(id) = New Timer(
-                Sub(state) callback.Invoke(), Nothing, delayMillisec, Timeout.Infinite
-            )
-        End If
-    End Sub
+    ''' <returns>An action that cancels this delayed event.</returns>
+    Public Function ScheduleDelayedEvent(id As String, callback As Action, delayMillisec As Integer) As Action
+        ArgumentException.ThrowIfNullOrWhiteSpace(id, NameOf(id))
+        ArgumentNullException.ThrowIfNull(callback, NameOf(callback))
+        ArgumentOutOfRangeException.ThrowIfLessThan(delayMillisec, 0, NameOf(delayMillisec))
+
+        SyncLock _lock
+            Dim value As Timer = Nothing
+            If _delayedEvents.TryGetValue(id, value) Then
+                value.Change(delayMillisec, Timeout.Infinite)
+            Else
+                value = New Timer(
+                    Sub(state)
+                        SyncLock _lock
+                            _delayedEvents.Remove(id)
+                        End SyncLock
+                        Try
+                            callback.Invoke()
+                        Catch ex As Exception
+                            Debug.WriteLine($"[{[GetType]()}] Error processing delayed event {id}: {ex.Message}")
+                        Finally
+                            value.Dispose()
+                        End Try
+                    End Sub, Nothing, delayMillisec, Timeout.Infinite)
+                _delayedEvents(id) = value
+            End If
+        End SyncLock
+
+        Return Sub() CancelDelayedEvent(id)
+    End Function
 
     ''' <summary>
     ''' Cancels a previously scheduled delayed event with the specified ID.

@@ -76,13 +76,22 @@ Public Class IoCContainer
     ''' <param name="result">Output parameter containing the resolved instance if successful.</param>
     ''' <returns>True if resolution was successful, false otherwise.</returns>
     Public Function TryResolve(Of T)(Optional ByRef result As T = Nothing) As Boolean
-        Try
-            result = Resolve(Of T)()
+        Dim type As Type = GetType(T)
+        Dim obj As Object = Nothing
+        Dim func As Func(Of Object) = Nothing
+
+        If _valueRegistry.TryGetValue(type, obj) Then
+            result = CType(obj, T)
             Return True
-        Catch
-            result = Nothing
-            Return False
-        End Try
+        End If
+
+        If _ctorRegistry.TryGetValue(type, func) Then
+            result = CType(func(), T)
+            Return True
+        End If
+
+        result = Nothing
+        Return False
     End Function
 
     ''' <summary>
@@ -101,6 +110,18 @@ Public Class IoCContainer
         _ctorRegistry.Clear()
         _valueRegistry.Clear()
     End Sub
+
+    ''' <summary>
+    ''' Removes a constructor or singleton registration for the specified type.
+    ''' </summary>
+    ''' <typeparam name="T">The type to unregister.</typeparam>
+    ''' <returns>True if a registration was removed.</returns>
+    Public Function Unregister(Of T)() As Boolean
+        Dim type As Type = GetType(T)
+        Dim ctorRemoved As Boolean = _ctorRegistry.TryRemove(type, Nothing)
+        Dim valueRemoved As Boolean = _valueRegistry.TryRemove(type, Nothing)
+        Return ctorRemoved OrElse valueRemoved
+    End Function
 
     ''' <summary>
     ''' Clears all containers for the specified namespace.

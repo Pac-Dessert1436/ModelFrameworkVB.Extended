@@ -39,8 +39,9 @@ Public NotInheritable Class MessageRouter
     ''' </summary>
     ''' <param name="messageType">The type of message to subscribe to.</param>
     ''' <param name="handler">The handler to invoke when a message of the specified type is sent.</param>
+    ''' <returns>An action that unsubscribes this handler.</returns>
     ''' <exception cref="ArgumentNullException">Thrown when <paramref name="messageType"/> or <paramref name="handler"/> is null.</exception>
-    Public Sub Subscribe(messageType As String, handler As Action(Of Object))
+    Public Function Subscribe(messageType As String, handler As Action(Of Object)) As Action
         If String.IsNullOrEmpty(messageType) Then Throw New ArgumentNullException(NameOf(messageType))
         ArgumentNullException.ThrowIfNull(handler)
 
@@ -53,7 +54,9 @@ Public NotInheritable Class MessageRouter
 
             value.Add(handler)
         End SyncLock
-    End Sub
+
+        Return Sub() Unsubscribe(messageType, handler)
+    End Function
 
     ''' <summary>
     ''' Sends a message of the specified type to all subscribed handlers.
@@ -92,7 +95,7 @@ Public NotInheritable Class MessageRouter
 
         SyncLock _lock
             Dim value As ObjActionList = Nothing
-            If _subscribers.TryGetValue(messageType, value) Then 
+            If _subscribers.TryGetValue(messageType, value) Then
                 value.Remove(handler)
                 If value.Count = 0 Then _subscribers.Remove(messageType)
             End If
@@ -109,10 +112,19 @@ Public NotInheritable Class MessageRouter
 
         SyncLock _lock
             Dim value As ObjActionList = Nothing
-            If _subscribers.TryGetValue(messageType, value) Then 
+            If _subscribers.TryGetValue(messageType, value) Then
                 value.Clear()
                 _subscribers.Remove(messageType)
             End If
+        End SyncLock
+    End Sub
+
+    ''' <summary>
+    ''' Removes all subscribed message handlers.
+    ''' </summary>
+    Public Sub ClearAllSubscribers()
+        SyncLock _lock
+            _subscribers.Clear()
         End SyncLock
     End Sub
 

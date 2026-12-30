@@ -37,18 +37,18 @@ Public NotInheritable Class DirectMessageSystem
     ''' </summary>
     ''' <param name="messageType">The type of message to subscribe to.</param>
     ''' <param name="handler">The handler to invoke when a message of the specified type is sent.</param>
+    ''' <returns>An action that unsubscribes this handler.</returns>
     ''' <exception cref="ArgumentNullException">Thrown when <paramref name="messageType"/> or <paramref name="handler"/> is null.</exception>
-    Public Sub Subscribe(messageType As String, handler As Action(Of Object))
+    Public Function Subscribe(messageType As String, handler As Action(Of Object)) As Action
         If String.IsNullOrEmpty(messageType) Then Throw New ArgumentNullException(NameOf(messageType))
         ArgumentNullException.ThrowIfNull(handler)
 
         SyncLock _lock
-            Dim value As Action(Of Object) = Nothing
-            If Not _subscribers.TryGetValue(messageType, value) Then
-                _subscribers(messageType) = handler
-            End If
+            _subscribers(messageType) = handler
         End SyncLock
-    End Sub
+
+        Return Sub() Unsubscribe(messageType, handler)
+    End Function
 
     ''' <summary>
     ''' Sends a message of the specified type to all subscribed handlers.
@@ -83,7 +83,11 @@ Public NotInheritable Class DirectMessageSystem
         ArgumentNullException.ThrowIfNull(handler)
 
         SyncLock _lock
-            _subscribers.Remove(messageType)
+            Dim registered As Action(Of Object) = Nothing
+            If _subscribers.TryGetValue(messageType, registered) AndAlso
+                registered.Equals(handler) Then
+                _subscribers.Remove(messageType)
+            End If
         End SyncLock
     End Sub
 
